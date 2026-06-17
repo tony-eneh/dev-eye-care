@@ -427,7 +427,7 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 18),
           Text(
             notificationsAvailable
-                ? 'Linux desktop notifications are available for break changes.'
+                ? 'Audible notifications are available for phase changes.'
                 : 'Visual reminders are active. Native notifications depend on the session.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),

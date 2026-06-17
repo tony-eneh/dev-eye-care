@@ -16,6 +16,11 @@ abstract interface class PhaseAlertNotifier {
 }
 
 class DesktopNotifier implements PhaseAlertNotifier {
+  static const String _androidChannelId = 'phase_alerts_v2';
+  static const String _androidChannelName = 'Phase change alerts';
+  static const String _androidChannelDescription =
+      'Audible reminders when focus and eye break phases change.';
+
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   int _nextNotificationId = 1;
@@ -23,7 +28,14 @@ class DesktopNotifier implements PhaseAlertNotifier {
 
   @override
   bool get supportsNativeNotifications =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
+      !kIsWeb &&
+      switch (defaultTargetPlatform) {
+        TargetPlatform.android ||
+        TargetPlatform.iOS ||
+        TargetPlatform.linux ||
+        TargetPlatform.macOS => true,
+        TargetPlatform.fuchsia || TargetPlatform.windows => false,
+      };
 
   @override
   Future<void> initialize() async {
@@ -33,12 +45,30 @@ class DesktopNotifier implements PhaseAlertNotifier {
     }
 
     const settings = InitializationSettings(
+      android: AndroidInitializationSettings('app_icon'),
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestSoundPermission: true,
+        defaultPresentAlert: true,
+        defaultPresentSound: true,
+        defaultPresentBanner: true,
+        defaultPresentList: true,
+      ),
       linux: LinuxInitializationSettings(
         defaultActionName: 'Open Dev Eye Care',
+      ),
+      macOS: DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestSoundPermission: true,
+        defaultPresentAlert: true,
+        defaultPresentSound: true,
+        defaultPresentBanner: true,
+        defaultPresentList: true,
       ),
     );
 
     await _plugin.initialize(settings: settings);
+    await _requestMobileNotificationPermission();
     _initialized = true;
   }
 
@@ -63,6 +93,24 @@ class DesktopNotifier implements PhaseAlertNotifier {
     };
 
     final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _androidChannelId,
+        _androidChannelName,
+        channelDescription: _androidChannelDescription,
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        category: phase == SessionPhase.eyeBreak
+            ? AndroidNotificationCategory.alarm
+            : AndroidNotificationCategory.reminder,
+      ),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+        presentBanner: true,
+        presentList: true,
+      ),
       linux: LinuxNotificationDetails(
         category: LinuxNotificationCategory.presence,
         urgency: phase == SessionPhase.eyeBreak
@@ -73,6 +121,12 @@ class DesktopNotifier implements PhaseAlertNotifier {
           phase == SessionPhase.eyeBreak ? 'alarm-clock-elapsed' : 'complete',
         ),
       ),
+      macOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+        presentBanner: true,
+        presentList: true,
+      ),
     );
 
     await _plugin.show(
@@ -81,5 +135,36 @@ class DesktopNotifier implements PhaseAlertNotifier {
       body: body,
       notificationDetails: details,
     );
+  }
+
+  Future<void> _requestMobileNotificationPermission() async {
+    if (kIsWeb) {
+      return;
+    }
+
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        await _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >()
+            ?.requestNotificationsPermission();
+      case TargetPlatform.iOS:
+        await _plugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >()
+            ?.requestPermissions(alert: true, sound: true);
+      case TargetPlatform.macOS:
+        await _plugin
+            .resolvePlatformSpecificImplementation<
+              MacOSFlutterLocalNotificationsPlugin
+            >()
+            ?.requestPermissions(alert: true, sound: true);
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.windows:
+        return;
+    }
   }
 }
