@@ -1,17 +1,17 @@
 # Dev Eye Care
 
-Dev Eye Care is a Flutter desktop-first eye care timer built for developers.
+Dev Eye Care is a Flutter eye care timer built for developers, for Linux desktop and Android.
 
 It starts with the `20-20-20` rule by default: every 20 minutes, it prompts you to look at something 20 feet away for 20 seconds. You can also retune it into longer Pomodoro-style focus and break cycles.
 
 ## What is included
 
-- Linux desktop-first Flutter app
+- Linux desktop and Android apps (Android notifies with sound)
 - Optional web target kept buildable
 - Alternating focus and break sessions
 - Start, pause, reset, and skip controls
 - Locally persisted timing preferences
-- Linux desktop notifications when supported by the session
+- Desktop notifications on Linux when supported by the session
 
 ## Run locally
 
@@ -53,3 +53,12 @@ In this WSL setup, the app was also installed locally under:
 ```bash
 ~/.local/opt/dev-eye-care
 ```
+
+## Run on Android
+
+```bash
+flutter run -d android
+flutter build apk --release
+```
+
+Android 13 and later asks for notification permission on first launch, so break reminders can sound.
