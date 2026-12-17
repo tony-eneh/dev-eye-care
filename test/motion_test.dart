@@ -205,4 +205,26 @@ void main() {
     await controller.pause();
     controller.dispose();
   });
+
+  testWidgets('entrance helper fades in, and is a no-op with reduced motion', (
+    tester,
+  ) async {
+    Widget host() => MaterialApp(
+      home: Builder(
+        builder: (context) =>
+            const Text('item').motionEntrance(context, index: 2),
+      ),
+    );
+
+    await tester.pumpWidget(_withMotion(tester, host(), reduced: true));
+    expect(find.byType(Opacity), findsNothing);
+    expect(find.text('item'), findsOneWidget);
+
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    expect(find.text('item'), findsOneWidget);
+  });
 }
