@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/eye_care_controller.dart';
 import '../core/session_phase.dart';
 import '../core/time_formatters.dart';
+import '../theme/motion.dart';
 
 class EyeCareDashboard extends StatelessWidget {
   const EyeCareDashboard({super.key, required this.controller});
@@ -18,7 +19,8 @@ class EyeCareDashboard extends StatelessWidget {
 
         return Scaffold(
           body: AnimatedContainer(
-            duration: const Duration(milliseconds: 450),
+            duration: AppMotion.of(context, AppMotion.slow),
+            curve: AppMotion.curve,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
@@ -55,20 +57,37 @@ class EyeCareDashboard extends StatelessWidget {
                                 spacing: 12,
                                 runSpacing: 12,
                                 children: [
-                                  _PhasePill(
-                                    label: controller.phase.shortLabel,
-                                    color: isBreak
-                                        ? const Color(0xFF7AF7B4)
-                                        : Theme.of(context).colorScheme.primary,
+                                  MotionSwitcher(
+                                    child: _PhasePill(
+                                      key: ValueKey<SessionPhase>(
+                                        controller.phase,
+                                      ),
+                                      label: controller.phase.shortLabel,
+                                      color: isBreak
+                                          ? const Color(0xFF7AF7B4)
+                                          : Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                    ),
                                   ),
-                                  _InfoChip(
-                                    icon: Icons.blur_on_rounded,
-                                    label: controller.cadenceLabel,
+                                  MotionSwitcher(
+                                    child: _InfoChip(
+                                      key: ValueKey<String>(
+                                        controller.cadenceLabel,
+                                      ),
+                                      icon: Icons.blur_on_rounded,
+                                      label: controller.cadenceLabel,
+                                    ),
                                   ),
-                                  _InfoChip(
-                                    icon: Icons.skip_next_rounded,
-                                    label:
-                                        '${controller.nextPhaseLabel} • ${formatCompactDuration(controller.nextPhaseDuration)}',
+                                  MotionSwitcher(
+                                    child: _InfoChip(
+                                      key: ValueKey<String>(
+                                        '${controller.nextPhaseLabel}-${controller.nextPhaseDuration}',
+                                      ),
+                                      icon: Icons.skip_next_rounded,
+                                      label:
+                                          '${controller.nextPhaseLabel} • ${formatCompactDuration(controller.nextPhaseDuration)}',
+                                    ),
                                   ),
                                 ],
                               ),
@@ -155,34 +174,59 @@ class EyeCareDashboard extends StatelessWidget {
                                 spacing: 14,
                                 runSpacing: 14,
                                 children: [
-                                  FilledButton.icon(
-                                    onPressed: controller.toggleRunning,
-                                    icon: Icon(
-                                      controller.isRunning
-                                          ? Icons.pause_rounded
-                                          : Icons.play_arrow_rounded,
+                                  PressScale(
+                                    child: FilledButton.icon(
+                                      onPressed: controller.toggleRunning,
+                                      icon: MotionSwitcher(
+                                        duration: AppMotion.fast,
+                                        slide: false,
+                                        alignment: Alignment.center,
+                                        child: Icon(
+                                          controller.isRunning
+                                              ? Icons.pause_rounded
+                                              : Icons.play_arrow_rounded,
+                                          key: ValueKey<bool>(
+                                            controller.isRunning,
+                                          ),
+                                        ),
+                                      ),
+                                      label: MotionSwitcher(
+                                        duration: AppMotion.fast,
+                                        slide: false,
+                                        child: Text(
+                                          controller.isRunning
+                                              ? 'Pause timer'
+                                              : 'Start ${controller.phase.shortLabel.toLowerCase()}',
+                                          key: ValueKey<String>(
+                                            '${controller.isRunning}-${controller.phase}',
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    label: Text(
-                                      controller.isRunning
-                                          ? 'Pause timer'
-                                          : 'Start ${controller.phase.shortLabel.toLowerCase()}',
+                                  ),
+                                  PressScale(
+                                    child: OutlinedButton.icon(
+                                      onPressed: controller.skip,
+                                      icon: const Icon(Icons.skip_next_rounded),
+                                      label: const Text('Skip phase'),
                                     ),
                                   ),
-                                  OutlinedButton.icon(
-                                    onPressed: controller.skip,
-                                    icon: const Icon(Icons.skip_next_rounded),
-                                    label: const Text('Skip phase'),
+                                  PressScale(
+                                    child: OutlinedButton.icon(
+                                      onPressed: controller.reset,
+                                      icon: const Icon(
+                                        Icons.restart_alt_rounded,
+                                      ),
+                                      label: const Text('Reset'),
+                                    ),
                                   ),
-                                  OutlinedButton.icon(
-                                    onPressed: controller.reset,
-                                    icon: const Icon(Icons.restart_alt_rounded),
-                                    label: const Text('Reset'),
-                                  ),
-                                  OutlinedButton.icon(
-                                    onPressed: () =>
-                                        _showScheduleEditor(context),
-                                    icon: const Icon(Icons.tune_rounded),
-                                    label: const Text('Tune schedule'),
+                                  PressScale(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () =>
+                                          _showScheduleEditor(context),
+                                      icon: const Icon(Icons.tune_rounded),
+                                      label: const Text('Tune schedule'),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -252,7 +296,7 @@ class EyeCareDashboard extends StatelessWidget {
     var focusMinutes = controller.focusDuration.inMinutes.toDouble();
     var breakSeconds = controller.breakDuration.inSeconds.toDouble();
 
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
@@ -357,26 +401,37 @@ class _TimerDial extends StatelessWidget {
             SizedBox(
               width: 320,
               height: 320,
-              child: CircularProgressIndicator(
-                value: progress,
-                strokeWidth: 14,
-                backgroundColor: Colors.white.withValues(alpha: 0.08),
-                valueColor: AlwaysStoppedAnimation<Color>(accent),
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: accent),
+                duration: AppMotion.of(context, AppMotion.slow),
+                curve: AppMotion.curve,
+                builder: (context, color, _) => CircularProgressIndicator(
+                  value: progress,
+                  strokeWidth: 14,
+                  backgroundColor: Colors.white.withValues(alpha: 0.08),
+                  valueColor: AlwaysStoppedAnimation<Color>(color ?? accent),
+                ),
               ),
             ),
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  phaseLabel,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    letterSpacing: 0.8,
-                    fontWeight: FontWeight.w700,
+                MotionSwitcher(
+                  alignment: Alignment.center,
+                  child: Text(
+                    phaseLabel,
+                    key: ValueKey<String>(phaseLabel),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      letterSpacing: 0.8,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 240),
+                MotionSwitcher(
+                  duration: AppMotion.fast,
+                  slide: false,
+                  alignment: Alignment.center,
                   child: Text(
                     formatCountdown(remaining),
                     key: ValueKey<int>(remaining.inSeconds),
@@ -416,22 +471,28 @@ class _SummaryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(headline, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 12),
-          Text(instruction, style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: 18),
-          Text(statusDetail, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 18),
-          Text(
-            notificationsAvailable
-                ? 'Audible notifications are available for phase changes.'
-                : 'Visual reminders are active. Native notifications depend on the session.',
-            style: Theme.of(context).textTheme.bodyMedium,
+      child: MotionSize(
+        child: MotionSwitcher(
+          alignment: Alignment.topLeft,
+          child: Column(
+            key: ValueKey<String>('$headline|$statusDetail'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(headline, style: Theme.of(context).textTheme.headlineMedium),
+              const SizedBox(height: 12),
+              Text(instruction, style: Theme.of(context).textTheme.bodyLarge),
+              const SizedBox(height: 18),
+              Text(statusDetail, style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: 18),
+              Text(
+                notificationsAvailable
+                    ? 'Audible notifications are available for phase changes.'
+                    : 'Visual reminders are active. Native notifications depend on the session.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -452,16 +513,20 @@ class _StatChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
-      child: RichText(
-        text: TextSpan(
-          style: Theme.of(context).textTheme.bodyMedium,
-          children: [
-            TextSpan(text: '$label: '),
-            TextSpan(
-              text: value,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ],
+      child: MotionSwitcher(
+        duration: AppMotion.fast,
+        child: RichText(
+          key: ValueKey<String>('$label:$value'),
+          text: TextSpan(
+            style: Theme.of(context).textTheme.bodyMedium,
+            children: [
+              TextSpan(text: '$label: '),
+              TextSpan(
+                text: value,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -476,18 +541,23 @@ class _PresetChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 220,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(preset.name, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 6),
-            Text(preset.summary, style: Theme.of(context).textTheme.bodyMedium),
-          ],
+    return PressScale(
+      child: SizedBox(
+        width: 220,
+        child: OutlinedButton(
+          onPressed: onPressed,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(preset.name, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 6),
+              Text(
+                preset.summary,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -495,7 +565,7 @@ class _PresetChoiceButton extends StatelessWidget {
 }
 
 class _PhasePill extends StatelessWidget {
-  const _PhasePill({required this.label, required this.color});
+  const _PhasePill({super.key, required this.label, required this.color});
 
   final String label;
   final Color color;
@@ -518,7 +588,7 @@ class _PhasePill extends StatelessWidget {
 }
 
 class _InfoChip extends StatelessWidget {
-  const _InfoChip({required this.icon, required this.label});
+  const _InfoChip({super.key, required this.icon, required this.label});
 
   final IconData icon;
   final String label;

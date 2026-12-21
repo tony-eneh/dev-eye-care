@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
+
 ThemeData buildAppTheme() {
   const background = Color(0xFF07111F);
   const surface = Color(0xFF111C2C);
@@ -31,6 +33,7 @@ ThemeData buildAppTheme() {
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: background,
+    pageTransitionsTheme: appPageTransitionsTheme,
     textTheme: baseTextTheme.copyWith(
       displayLarge: baseTextTheme.displayLarge?.copyWith(
         fontSize: 52,
